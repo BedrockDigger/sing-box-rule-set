@@ -21,8 +21,12 @@ jobs:
             -o netflix.json https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@sing/geo/geoip/netflix.json
 
       - name: Install sing-box
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          curl -fsSL https://sing-box.app/install.sh | sh
+          gh release download --repo SagerNet/sing-box --pattern '*linux-amd64.tar.gz' -O /tmp/sing-box.tar.gz
+          tar -xzf /tmp/sing-box.tar.gz -C /tmp --strip-components=1 --wildcards '*/sing-box'
+          sudo mv /tmp/sing-box /usr/local/bin/sing-box
           sing-box version
 
       - name: Generate china_ip rule-set

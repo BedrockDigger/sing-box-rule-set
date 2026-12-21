@@ -17,28 +17,23 @@ jobs:
       - name: Download rulesets
         run: |
           curl -fSL --parallel --parallel-immediate \
-            -o "geolocation-!cn.json" https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@sing/geo/geosite/geolocation-!cn.json \
             -o geoip-cn.txt https://cdn.jsdelivr.net/gh/1715173329/IPCIDR-CHINA@master/ip.txt \
             -o netflix.json https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@sing/geo/geoip/netflix.json
 
-      - name: Generate second-last-rule.json
+      - name: Install sing-box
         run: |
-          jq -Rn --slurpfile a "geolocation-!cn.json" '{
-            version: 1,
+          curl -fsSL https://sing-box.app/install.sh | sh
+          sing-box version
+
+      - name: Generate china_ip rule-set
+        run: |
+          jq -Rn '{
+            version: 3,
             rules: [{
-              type: "logical",
-              mode: "and",
-              rules: [
-                {
-                  domain: $a[0].rules[0].domain,
-                  invert: true
-                },
-                {
-                  ip_cidr: [inputs | select(length > 0)]
-                }
-              ]
+              ip_cidr: [inputs | gsub("\\r$"; "") | select(length > 0)]
             }]
-          }' geoip-cn.txt > second-last-rule.json
+          }' geoip-cn.txt > china_ip.json
+          sing-box rule-set compile china_ip.json -o china_ip.srs
 
       - name: Generate netflix-ipv6.txt
         run: |
@@ -48,7 +43,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add second-last-rule.json netflix-ipv6.txt
+          git add china_ip.json china_ip.srs netflix-ipv6.txt
           if git diff --staged --quiet; then
             echo "No changes detected. Skipping commit."
           else
